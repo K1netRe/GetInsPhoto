@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GetInsPhoto · 轻量化分发方案 v2</title>
+<!-- cover:variant=居中, reason=技术方案评审文档，正式克制 -->
+<!-- visual:images=0, art=无, icons=无, motion=无, reason=工程方案以清单/表格/步骤为主体，简洁档不配真实图与装饰 -->
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { min-height: 100%; }
+body {
+  position: relative;
+  font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", "Noto Sans SC", sans-serif;
+  color: #1F2329;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  background: linear-gradient(160deg, #F9FAFC 0%, #FFFFFF 45%, #E3EEFF 100%);
+  min-height: 100vh;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 35% at 12% 8%, rgba(255,255,255,0.55) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 88% 90%, rgba(255,255,255,0.45) 0%, transparent 55%);
+}
+body > * { position: relative; z-index: 1; }
+.title {
+  position: relative; overflow: hidden;
+  padding: 56px 40px; text-align: center;
+  background: linear-gradient(135deg, #3C67FF 0%, #4E8CFF 50%, #13C2C2 100%);
+  color: #ffffff; border-radius: 16px; margin-bottom: 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+}
+.title::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 18% 82%, rgba(255,255,255,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 40% at 82% 18%, rgba(255,255,255,0.08) 0%, transparent 55%);
+}
+.title > *:not([data-decor="true"]) { position: relative; z-index: 1; }
+.title h1 { font-size: 28px; font-weight: 800; margin: 0 0 14px 0; letter-spacing: 1px; color: #ffffff; }
+.title .accent-line { width: 48px; height: 3px; background: rgba(255,255,255,0.85); margin: 0 auto 18px; border-radius: 2px; }
+.title p { font-size: 15px; color: rgba(255,255,255,0.85); margin: 0; line-height: 1.7; }
+h1.heading { font-size: 28px; color: #3C67FF; margin: 36px 0 16px 0; font-weight: 700; border-left: 4px solid #13C2C2; padding-left: 16px; }
+h2.heading { font-size: 22px; color: #3C67FF; margin: 28px 0 12px; padding-bottom: 8px; border-bottom: 2px solid #DCE6FF; font-weight: 600; }
+.paragraph { font-size: 15px; color: #1F2329; line-height: 1.8; margin: 0 0 16px 0; text-indent: 2em; }
+.list { margin: 0 0 16px 0; padding-left: 24px; font-size: 15px; color: #1F2329; line-height: 1.8; }
+.list li { margin-bottom: 8px; }
+.list li::marker { color: #13C2C2; }
+.doc-section { background: #FFFFFF; border-radius: 14px; padding: 24px 28px; margin: 0 0 16px 0; box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+.callout { margin: 0 0 16px 0; padding: 16px 24px; background: #D8F5F5; border-left: 4px solid #13C2C2; border-radius: 8px; }
+.callout[data-variant="warning"] { background: #FFF3E0; border-left-color: #FE9611; }
+.callout p { font-size: 15px; color: #1F2329; margin: 0; line-height: 1.8; }
+.table-wrap { background: #FFFFFF; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); overflow: hidden; margin: 0 0 16px 0; }
+.table-caption { padding: 12px 16px; background: linear-gradient(135deg, #DCE6FF, #D8F5F5); color: #3C67FF; font-size: 14px; font-weight: 600; text-align: center; border-bottom: 1px solid #E3E6EB; }
+table.table { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+table.table thead th { padding: 12px 16px; text-align: left; background: #DCE6FF; color: #3C67FF; font-weight: 700; border-bottom: 2px solid #E3E6EB; word-break: break-word; }
+table.table tbody td { padding: 12px 16px; border-bottom: 1px solid #E3E6EB; color: #1F2329; word-break: break-word; vertical-align: top; }
+table.table tbody tr:last-child td { border-bottom: none; }
+table.arch-table { background: #FFFFFF; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.05); margin: 0 0 16px 0; }
+table.arch-table td { padding: 12px 16px; border-bottom: 1px solid #E3E6EB; font-size: 14px; color: #1F2329; vertical-align: top; }
+table.arch-table tr:last-child td { border-bottom: none; }
+table.arch-table td.arch-layer { background: #EAF2FF; color: #2B4FD4; width: 16%; }
+table.arch-table td.arch-layer strong { font-weight: 700; }
+table.arch-table td.arch-cells strong { color: #3C67FF; }
+.stat-grid { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 16px 0; }
+.stat { flex: 1 1 170px; min-width: 0; text-align: center; padding: 24px; background: #FFFFFF; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); border-top: 3px solid #13C2C2; }
+.stat .num { font-size: 28px; color: #13C2C2; font-weight: 800; line-height: 1.1; }
+.stat .label { font-size: 12px; color: #5C6273; margin-top: 6px; }
+.timeline { list-style: none; padding: 0; margin: 0 0 16px 0; }
+.timeline li { position: relative; padding-left: 28px; padding-bottom: 18px; border-left: 2px solid #D8F5F5; margin-left: 6px; }
+.timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.timeline li::before { content: ''; position: absolute; left: -7px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: #13C2C2; border: 2px solid #F7F8FA; box-shadow: 0 0 0 2px #D8F5F5; }
+.timeline strong { font-size: 14px; color: #0FA0A0; }
+.timeline p { font-size: 15px; color: #1F2329; margin: 4px 0 0 0; line-height: 1.8; }
+.code { background: #1e293b; color: #e2e8f0; padding: 16px 24px; border-radius: 8px; font-size: 14px; line-height: 1.6; overflow-x: auto; margin: 0 0 16px 0; font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', 'Source Code Pro', Consolas, monospace; }
+.card-grid { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 16px 0; }
+.card-grid[data-cols="3"] .card { flex: 1 1 calc((100% - 40px) / 3); min-width: 0; }
+.card { flex: 1; background: #FFFFFF; padding: 24px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); border-top: 3px solid #13C2C2; }
+.card h3 { font-size: 18px; color: #3C67FF; margin: 0 0 8px 0; font-weight: 700; }
+.card p { font-size: 14px; color: #5C6273; margin: 0; line-height: 1.7; }
+.divider { margin: 32px 0; text-align: center; user-select: none; }
+.divider .line { display: inline-block; width: 36px; height: 1px; vertical-align: middle; background: linear-gradient(to right, transparent, #D8F5F5); }
+.divider .line:last-child { background: linear-gradient(to left, transparent, #D8F5F5); }
+.divider .diamond { display: inline-block; width: 8px; height: 8px; margin: 0 12px; vertical-align: middle; transform: rotate(45deg); background: #13C2C2; border-radius: 1px; box-shadow: 0 0 0 2px #F7F8FA; }
+.end_page { margin-top: 24px; padding: 56px 24px; text-align: center; background: linear-gradient(135deg, #DCE6FF 0%, #D8F5F5 100%); border-radius: 16px; }
+.end_page h1 { font-size: 28px; color: #3C67FF; margin: 0 0 16px 0; font-weight: 800; }
+.end_page p { font-size: 15px; color: #5C6273; margin: 0; line-height: 1.8; }
+@media screen and (max-width: 600px) {
+  body { padding: 16px !important; }
+  h1 { font-size: 22px !important; }
+  h2 { font-size: 18px !important; }
+  h3 { font-size: 16px !important; }
+  .stat-grid, .card-grid { flex-direction: column; }
+}
+@media print {
+  body { padding: 0 !important; margin: 0 !important; background: #F7F8FA; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body::before { display: none; }
+  .title, .end_page { border-radius: 0; box-shadow: none; }
+  .doc-section, .card, .stat, .table-wrap { box-shadow: none; border: 1px solid #E3E6EB; }
+  section { break-inside: auto !important; }
+  .doc-section { break-inside: avoid !important; }
+  .callout { break-inside: avoid !important; }
+  .card { break-inside: avoid !important; }
+  .stat { break-inside: avoid !important; }
+  .code { break-inside: avoid !important; }
+  .timeline { break-inside: auto !important; }
+  .timeline li { break-inside: avoid !important; }
+  .stat-grid[data-cols="4"] { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+}
+</style>
+</head>
+<body class="mode-doc" data-palette="ink-blue">
+
+  <section class="title">
+    <h1>GetInsPhoto · 轻量化分发方案 v2</h1>
+    <div class="accent-line"></div>
+    <p>个人用户 · 极致轻量 · 极快响应 · macOS + Windows · 免签引导 · v2 待评审 · 2026-12-23</p>
+  </section>
+
+  <h1 class="heading">一、目标与硬指标</h1>
+  <div class="doc-section">
+    <p class="paragraph">面向个人用户分发，体积与响应速度为一票否决指标：安装包尽可能小、双击即开、无浏览器冷启动、进度反馈毫秒级。v1 的 Electron + 内置浏览器路线因体积约 300MB 被否决，v2 改用系统 WebView 主路线。</p>
+  </div>
+  <div class="stat-grid" data-cols="3">
+    <div class="stat"><div class="num">≤15MB</div><div class="label">macOS 安装包上限</div></div>
+    <div class="stat"><div class="num">≤1.5s</div><div class="label">冷启动上限</div></div>
+    <div class="stat"><div class="num">≤50ms</div><div class="label">进度反馈上限</div></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-caption">体积与速度硬指标</div>
+    <table class="table" data-caption="体积与速度硬指标">
+      <colgroup><col style="width:24%"><col style="width:28%"><col style="width:48%"></colgroup>
+      <thead><tr><th>指标</th><th>目标</th><th>测量方式</th></tr></thead>
+      <tbody>
+        <tr><td>安装包体积</td><td>mac ≤15MB / win ≤10MB</td><td>产物实测字节数</td></tr>
+        <tr><td>冷启动</td><td>≤1.5s</td><td>双击到主界面可交互计时</td></tr>
+        <tr><td>首屏渲染</td><td>≤300ms</td><td>主界面首绘计时</td></tr>
+        <tr><td>进度反馈</td><td>≤50ms</td><td>事件产生到界面更新延迟</td></tr>
+        <tr><td>运行内存</td><td>≤150MB</td><td>提取峰值 RSS</td></tr>
+        <tr><td>外部依赖</td><td>零 Node / 零内置内核</td><td>干净环境无 Node 可运行</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h1 class="heading">二、路线对比与取舍</h1>
+  <div class="table-wrap">
+    <div class="table-caption">三条路线对比</div>
+    <table class="table" data-caption="三条路线对比">
+      <colgroup><col style="width:34%"><col style="width:20%"><col style="width:18%"><col style="width:28%"></colgroup>
+      <thead><tr><th>路线</th><th>安装包体积</th><th>冷启动</th><th>结论</th></tr></thead>
+      <tbody>
+        <tr><td>Electron + bundle + 内置内核（v1）</td><td>约 300MB</td><td>约 4s</td><td>否决：与轻量矛盾</td></tr>
+        <tr><td>Electron + bundle + 系统 Chrome</td><td>约 90MB</td><td>约 2.5s</td><td>兜底：仍偏重</td></tr>
+        <tr><td>Tauri + 系统 WebView（v2 主路线）</td><td>约 10MB</td><td>&lt;1.5s</td><td>采纳：零内置内核</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="callout" data-variant="tip">
+    <p>轻量化的核心是把"浏览器引擎"交给操作系统：mac 用 WKWebView、win 用 WebView2，二者系统自带或极小补装，无需随包携带 Chromium；同时去掉 Node、Playwright、sharp、Electron 四层运行时。</p>
+  </aside>
+
+  <h1 class="heading">三、主路线架构</h1>
+  <table class="table arch-table">
+    <colgroup><col style="width:16%"><col style="width:84%"></colgroup>
+    <tbody>
+      <tr><td class="arch-layer"><strong>壳层</strong></td><td class="arch-cells"><strong>Tauri v2（Rust）</strong>：系统 WebView、单实例锁、退出回收、打开文件夹</td></tr>
+      <tr><td class="arch-layer"><strong>采集层</strong></td><td class="arch-cells"><strong>隐藏 WebviewWindow</strong> 加载 embed 页，JS 收集轮播 URL（复用现有 collect 逻辑）</td></tr>
+      <tr><td class="arch-layer"><strong>下载层</strong></td><td class="arch-cells"><strong>Rust reqwest</strong> 带 UA/Referer 下载原字节，绕开 webview CORS</td></tr>
+      <tr><td class="arch-layer"><strong>校验层</strong></td><td class="arch-cells"><strong>Rust 解析 JPEG SOF</strong> 得宽高，无 sharp；原字节落盘不重编码</td></tr>
+      <tr><td class="arch-layer"><strong>缩略图</strong></td><td class="arch-cells"><strong>webview canvas</strong> 由 Rust 字节生成 dataURL，无 image crate</td></tr>
+      <tr><td class="arch-layer"><strong>界面层</strong></td><td class="arch-cells"><strong>单文件 Web</strong>：输入、进度条、画廊、灯箱、文件夹按钮；IPC 推送进度</td></tr>
+      <tr><td class="arch-layer"><strong>配置数据</strong></td><td class="arch-cells"><strong>userData/config.json</strong>、~/INS图片素材、.meta 侧车</td></tr>
+    </tbody>
+  </table>
+
+  <h1 class="heading">四、与 v1 的差异</h1>
+  <div class="table-wrap">
+    <div class="table-caption">v1 与 v2 取舍</div>
+    <table class="table" data-caption="v1 与 v2 取舍">
+      <colgroup><col style="width:16%"><col style="width:28%"><col style="width:28%"><col style="width:28%"></colgroup>
+      <thead><tr><th>项</th><th>v1</th><th>v2</th><th>取舍</th></tr></thead>
+      <tbody>
+        <tr><td>运行时</td><td>Electron 内置 Node</td><td>系统 WebView + Rust</td><td>体积换开发量</td></tr>
+        <tr><td>浏览器</td><td>内置或首启下载内核</td><td>系统引擎零内核</td><td>要求 Win10+ WebView2</td></tr>
+        <tr><td>原生库</td><td>sharp</td><td>Rust JPEG 解析 + canvas</td><td>去原生依赖</td></tr>
+        <tr><td>开发链</td><td>Node / esbuild</td><td>Rust / Tauri</td><td>开发侧需 Rust</td></tr>
+        <tr><td>工作量</td><td>4–5 人日</td><td>6–8 人日</td><td>轻量溢价</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h1 class="heading">五、改动清单（R1–R8）</h1>
+  <div class="table-wrap">
+    <div class="table-caption">模块级改动与验收要点</div>
+    <table class="table" data-caption="模块级改动与验收要点">
+      <colgroup><col style="width:12%"><col style="width:52%"><col style="width:36%"></colgroup>
+      <thead><tr><th>模块</th><th>改动内容</th><th>验收要点</th></tr></thead>
+      <tbody>
+        <tr><td>R1</td><td>Tauri 壳：单实例锁、退出回收、打开文件夹、窗口管理</td><td>双击启动、退出无残留</td></tr>
+        <tr><td>R2</td><td>隐藏 webview 采集：移植 collect JS（embed、计数、翻页、双通道）</td><td>真实帖按序采全 URL</td></tr>
+        <tr><td>R3</td><td>Rust 下载/校验/命名/落盘：reqwest + JPEG SOF + 时间-博主-序号</td><td>字节与原图一致、命名正确</td></tr>
+        <tr><td>R4</td><td>canvas 缩略图 + 灯箱预览 + 画廊懒加载</td><td>网格快、预览可翻页</td></tr>
+        <tr><td>R5</td><td>首启极简自检：WebView2/目录/端口；缺 WebView2 走 bootstrapper</td><td>缺组件自动补装后可用</td></tr>
+        <tr><td>R6</td><td>config 持久化 + 界面可改 outDir/port</td><td>改目录后新图落新目录</td></tr>
+        <tr><td>R7</td><td>打包：tauri mac universal + win nsis；体积达标</td><td>mac ≤15MB / win ≤10MB</td></tr>
+        <tr><td>R8</td><td>免签引导 + 文档 + 合规限速 + 署名提示</td><td>按引导首启、提示可见</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h1 class="heading">六、初始化操作（极简）</h1>
+  <h2 class="heading">macOS</h2>
+  <ol class="timeline">
+    <li><strong>下载</strong><p>universal dmg ≤15MB，核对 SHA256。</p></li>
+    <li><strong>安装</strong><p>拖入 Applications。</p></li>
+    <li><strong>免签首启</strong><p>右键→打开→仍打开；或 xattr 去隔离。</p></li>
+    <li><strong>首启自检</strong><p>建素材目录、检端口；WKWebView 系统自带无需下载。</p></li>
+    <li><strong>使用</strong><p>粘贴链接提取，素材落 ~/INS图片素材。</p></li>
+  </ol>
+  <pre class="code" data-lang="bash"><code>xattr -dr com.apple.quarantine "/Applications/GetInsPhoto.app"</code></pre>
+  <h2 class="heading">Windows</h2>
+  <ol class="timeline">
+    <li><strong>下载</strong><p>x64 exe ≤10MB，核对 SHA256。</p></li>
+    <li><strong>SmartScreen</strong><p>更多信息→仍要运行（未签名预期）。</p></li>
+    <li><strong>安装</strong><p>nsis 向导；缺 WebView2 时自动跑约 2MB bootstrapper。</p></li>
+    <li><strong>首启自检</strong><p>建素材目录、检端口。</p></li>
+    <li><strong>使用</strong><p>素材落 %USERPROFILE%\INS图片素材。</p></li>
+  </ol>
+  <aside class="callout" data-variant="tip">
+    <p>无"下载浏览器内核"步骤：系统 WebView 即引擎。Win10 1803+ 多数已带 WebView2，缺失才补装约 2MB；mac WKWebView 恒在。</p>
+  </aside>
+
+  <h1 class="heading">七、分发产物</h1>
+  <div class="table-wrap">
+    <div class="table-caption">产物与体积预算</div>
+    <table class="table" data-caption="产物与体积预算">
+      <colgroup><col style="width:36%"><col style="width:18%"><col style="width:46%"></colgroup>
+      <thead><tr><th>产物</th><th>平台</th><th>体积预算</th></tr></thead>
+      <tbody>
+        <tr><td>GetInsPhoto-&lt;ver&gt;-universal.dmg</td><td>macOS</td><td>≤15MB（arm64+Intel）</td></tr>
+        <tr><td>GetInsPhoto-&lt;ver&gt;-x64.exe</td><td>Windows</td><td>≤10MB；缺 WebView2 另补约 2MB</td></tr>
+        <tr><td>SHA256SUMS.txt</td><td>全平台</td><td>校验完整性</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h1 class="heading">八、验收（硬指标一票否决）</h1>
+  <div class="table-wrap">
+    <div class="table-caption">验收用例</div>
+    <table class="table" data-caption="验收用例">
+      <colgroup><col style="width:22%"><col style="width:42%"><col style="width:36%"></colgroup>
+      <thead><tr><th>用例</th><th>步骤</th><th>通过标准</th></tr></thead>
+      <tbody>
+        <tr><td>体积</td><td>实测安装包字节</td><td>mac ≤15MB / win ≤10MB</td></tr>
+        <tr><td>冷启动 / 首屏</td><td>双击计时 / 首绘计时</td><td>≤1.5s / ≤300ms</td></tr>
+        <tr><td>进度反馈</td><td>事件到界面延迟</td><td>≤50ms</td></tr>
+        <tr><td>干净 mac / win</td><td>无 Node 无源码安装首启提取</td><td>按序落盘、文件夹可打开</td></tr>
+        <tr><td>缺 WebView2</td><td>win 卸载 WebView2 后首启</td><td>bootstrapper 补装后可用</td></tr>
+        <tr><td>退出回收</td><td>提取后退出</td><td>无残留 webview / 下载进程</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h1 class="heading">九、风险与兜底</h1>
+  <div class="table-wrap">
+    <div class="table-caption">风险缓解</div>
+    <table class="table" data-caption="风险缓解">
+      <colgroup><col style="width:30%"><col style="width:48%"><col style="width:22%"></colgroup>
+      <thead><tr><th>风险</th><th>缓解</th><th>估计</th></tr></thead>
+      <tbody>
+        <tr><td>WebView 采集受 IG 风控</td><td>embed 路线已验证；失败回退兜底路线</td><td>1–2 人日</td></tr>
+        <tr><td>WebView2 缺失</td><td>检测 + 约 2MB bootstrapper</td><td>0.5 人日</td></tr>
+        <tr><td>Rust 新增开发量</td><td>复用现有 collect JS 逻辑移植</td><td>2–3 人日</td></tr>
+        <tr><td>reqwest 网络差异</td><td>代理 env + 有界重试 + 镜像</td><td>0.5 人日</td></tr>
+        <tr><td>免签被企业策略拦截</td><td>个人用户定位 + 源码兜底说明</td><td>0.5 人日</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="callout" data-variant="warning">
+    <p>兜底路线：若系统 WebView 采集被 IG 限制，回退 Electron + bundle + 系统 Chrome CDP（不内置内核，约 90MB）；仍不行才首启下载内核。兜底不满足体积硬指标，需另行评审。</p>
+  </aside>
+
+  <h1 class="heading">十、默认假设</h1>
+  <ul class="list">
+    <li>个人用户、非企业受管电脑；Win10 1803+ / macOS 11+。</li>
+    <li>开发侧安装 Rust 工具链；用户侧零依赖。</li>
+    <li>不做自动更新、登录态、账号批量（保留扩展点）。</li>
+    <li>免签不公证；素材目录默认家目录、界面可改。</li>
+    <li>保留作者署名与版权提示，仅供个人参考。</li>
+  </ul>
+
+  <div class="divider"><span class="line"></span><span class="diamond"></span><span class="line"></span></div>
+
+  <section class="title end_page">
+    <h1>评审通过后实施</h1>
+    <p>按 R1→R8 推进，先 macOS 后 Windows；体积与速度硬指标一票否决，达标再进入下一阶段。</p>
+  </section>
+
+</body>
+</html>

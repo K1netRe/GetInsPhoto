@@ -1,0 +1,7 @@
+node_modules/
+target/
+output/
+release/
+release-electron-backup/
+.temp/
+*.log

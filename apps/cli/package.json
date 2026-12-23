@@ -1,0 +1,7 @@
+{
+  "name": "@ins/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": { "ins-extract": "src/index.ts" },
+  "dependencies": { "@ins/core": "workspace:*" }
+}

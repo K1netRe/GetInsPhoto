@@ -1,0 +1,11 @@
+{
+  "name": "@ins/core",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "playwright": "^1.65.1",
+    "sharp": "^0.35.5"
+  }
+}
