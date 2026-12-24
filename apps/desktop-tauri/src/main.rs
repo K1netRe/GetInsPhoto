@@ -101,7 +101,7 @@ fn save_thumb(app: AppHandle, file: String, dataurl: String) -> Result<String, S
     let b = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| e.to_string())?;
     let d = std::path::Path::new(&c.out_dir).join(".meta/thumbs");
     std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
-    let p = d.join(format!("{}.jpg", file));
+    let p = d.join(&file);
     std::fs::write(&p, b).map_err(|e| e.to_string())?;
     Ok(p.to_string_lossy().into())
 }
@@ -361,9 +361,14 @@ async fn run_extract(app: AppHandle, url: String) {
 
 fn main() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.set_focus();
+            }
+            if let Some(url) = args.iter().find(|a| a.starts_with("http")) {
+                let h = app.clone();
+                let u = url.clone();
+                tauri::async_runtime::spawn(async move { run_extract(h, u).await });
             }
         }))
         .manage(CollectorTx::default())

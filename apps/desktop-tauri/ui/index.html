@@ -196,8 +196,7 @@ async function render(done) {
         const s = Math.max(480 / img.width, 480 / img.height);
         const w = img.width * s, h = img.height * s;
         g.drawImage(img, (480 - w) / 2, (480 - h) / 2, w, h);
-        const thumb = await invoke("save_thumb", { file: im.file, dataurl: c.toDataURL("image/jpeg", 0.8) });
-        btns[i].querySelector("img").src = convertFileSrc(thumb);
+        btns[i].querySelector("img").src = c.toDataURL("image/jpeg", 0.8);
       } catch (e) { /* 缩略图失败留空占位 */ }
     }
   }
@@ -205,9 +204,10 @@ async function render(done) {
 }
 
 function openLb(i) { lbIndex = i; paintLb(); $("lb").hidden = false; }
-function paintLb() {
+async function paintLb() {
   const im = images[lbIndex];
-  $("lbimg").src = convertFileSrc(outDir + "/" + im.file);
+  const b64 = await invoke("read_image_b64", { file: im.file });
+  $("lbimg").src = "data:image/jpeg;base64," + b64;
   $("lbcap").textContent = im.file + " · " + im.width + "×" + im.height + " · " + (im.bytes / 1024).toFixed(0) + "KB";
   $("lbcount").textContent = (lbIndex + 1) + " / " + images.length;
 }
