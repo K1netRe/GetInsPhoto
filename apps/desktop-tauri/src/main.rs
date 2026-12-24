@@ -207,6 +207,30 @@ fn extract(app: AppHandle, url: String) -> Result<(), String> {
     Ok(())
 }
 
+async fn fetch_bytes(client: &reqwest::Client, url: &str) -> Result<Vec<u8>, (&'static str, String)> {
+    for attempt in 0..3u64 {
+        match client.get(url).header("Referer", "https://www.instagram.com/").send().await {
+            Ok(r) if r.status().is_success() => {
+                return r.bytes().await.map(|b| b.to_vec()).map_err(|e| ("NETWORK", e.to_string()));
+            }
+            Ok(r) if r.status().as_u16() == 403 || r.status().as_u16() == 410 => {
+                return Err(("URL_EXPIRED", format!("HTTP {}", r.status())));
+            }
+            _ => {}
+        }
+        std::thread::sleep(std::time::Duration::from_millis(800 * (attempt + 1)));
+    }
+    // 回退系统 curl（系统 TLS 栈），-f 使 HTTP 错误返回非零
+    let out = std::process::Command::new("curl")
+        .args(["-s", "-f", "--max-time", "30", "-A", UA, "-e", "https://www.instagram.com/", url])
+        .output();
+    match out {
+        Ok(o) if o.status.success() && !o.stdout.is_empty() => Ok(o.stdout),
+        Ok(o) if o.status.code() == Some(22) => Err(("URL_EXPIRED", "curl HTTP 错误".into())),
+        _ => Err(("NETWORK", "reqwest 与 curl 均失败，请检查网络/代理".into())),
+    }
+}
+
 async fn run_extract(app: AppHandle, url: String) {
     let emit = |stage: &str, msg: String, cur: Option<u32>, tot: Option<u32>| {
         let _ = app.emit(
@@ -314,6 +338,7 @@ async fn run_extract(app: AppHandle, url: String) {
         .user_agent(UA)
         .dns_resolver(Arc::new(V4Resolver))
         .connect_timeout(std::time::Duration::from_secs(20))
+        .http1_only()
         .build()
         .unwrap();
     let st = stamp();
@@ -322,21 +347,10 @@ async fn run_extract(app: AppHandle, url: String) {
     for (i, u) in picked.iter().enumerate() {
         let file = format!("{}-{}-{:02}.jpg", st, prefix, i + 1);
         emit("download", format!("下载 {}", file), Some(i as u32 + 1), Some(picked.len() as u32));
-        let resp = match client.get(u).header("Referer", "https://www.instagram.com/").send().await {
-            Ok(r) => r,
-            Err(e) => {
-                fail("URL_EXPIRED", e.to_string());
-                return;
-            }
-        };
-        if !resp.status().is_success() {
-            fail("URL_EXPIRED", format!("HTTP {}", resp.status()));
-            return;
-        }
-        let bytes = match resp.bytes().await {
+        let bytes = match fetch_bytes(&client, u).await {
             Ok(b) => b,
-            Err(e) => {
-                fail("URL_EXPIRED", e.to_string());
+            Err((code, msg)) => {
+                fail(code, msg);
                 return;
             }
         };
