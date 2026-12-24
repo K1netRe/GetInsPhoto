@@ -53,8 +53,13 @@ struct DonePayload {
 }
 
 fn default_out_dir() -> String {
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
-    format!("{}/INS图片素材", home)
+    let home = std::env::var("USERPROFILE")
+        .or_else(|_| std::env::var("HOME"))
+        .unwrap_or_else(|_| ".".into());
+    std::path::Path::new(&home)
+        .join("INS图片素材")
+        .to_string_lossy()
+        .into()
 }
 fn load_config(app: &AppHandle) -> Config {
     let p = app.path().app_config_dir().unwrap().join("config.json");
@@ -85,6 +90,9 @@ fn set_config(app: AppHandle, out_dir: String) -> Config {
 #[tauri::command]
 fn open_folder(app: AppHandle) {
     let c = load_config(&app);
+    #[cfg(target_os = "windows")]
+    let _ = std::process::Command::new("explorer").arg(&c.out_dir).spawn();
+    #[cfg(not(target_os = "windows"))]
     let _ = std::process::Command::new("open").arg(&c.out_dir).spawn();
 }
 #[tauri::command]

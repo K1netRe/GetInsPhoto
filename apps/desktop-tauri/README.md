@@ -27,7 +27,7 @@
 - 默认请求限速、有界重试；Reel 仅取封面。
 
 ## 构建（开发侧）
-- 需 Rust stable + Xcode/CLT（mac）；pnpm 装 @tauri-apps/cli。
+- 需 Rust stable + Xcode/CLT（mac）；pnpm 装 @tauri-apps/cli。Windows 由 CI（windows-latest）原生构建 nsis 安装包。
 - cd apps/desktop-tauri && pnpm exec tauri build（产物 target/release/bundle）。
 - 体积/速度硬指标：mac ≤15MB、冷启动 ≤1.5s、首屏 ≤300ms、进度反馈 ≤50ms、内存 ≤150MB。
 

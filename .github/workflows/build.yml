@@ -1,0 +1,48 @@
+name: build-getinsphoto
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target universal-apple-darwin
+          - platform: windows-latest
+            args: --target x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || 'x86_64-pc-windows-msvc' }}
+      - name: install frontend cli
+        working-directory: apps/desktop-tauri
+        run: npm install
+      - name: build tauri
+        working-directory: apps/desktop-tauri
+        run: npx tauri build ${{ matrix.args }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: upload mac artifacts
+        if: matrix.platform == 'macos-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: getinsphoto-macos
+          path: |
+            apps/desktop-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            apps/desktop-tauri/target/universal-apple-darwin/release/bundle/macos/*.app
+      - name: upload win artifacts
+        if: matrix.platform == 'windows-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: getinsphoto-windows
+          path: |
+            apps/desktop-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
